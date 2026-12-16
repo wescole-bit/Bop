@@ -1,3 +1,8 @@
+import { BopHome, SpaceChip } from "@/components/sidebar/BopComposer";
+import { BopComposerExtrasContext } from "@/components/promptbox/bop-composer-extras";
+import { getComposerEditorBridge } from "@/lib/composer-editor-registry";
+import { bopModel, spaceRequest, type BopSpace } from "@/lib/bop";
+import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { useCompactSidebarPages } from "@/hooks/queries/compact-sidebar-pages";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import { appendQuoteAndAttachmentsToDraft } from "@get-bb/plugin-sdk/internal/composer-handle";
@@ -14,7 +19,7 @@ import {
   useInitialPromptDraft,
   type InitialPromptSeed,
 } from "@/components/promptbox/mentions/initial-prompt-draft";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useImmediateRouteNavigate } from "@/components/ui/app-route-anchor";
 import { useProviderDirectory } from "@/hooks/queries/system-queries";
@@ -183,6 +188,8 @@ import {
 import { openThread } from "@/lib/split-layout/openThread";
 
 const ROOT_COMPOSE_SIDEBAR_ACTION_ALIGNED_TOP_PADDING_CLASS = "pt-14";
+const AUTO_SUBMIT_INTERVAL_MS = 250;
+const AUTO_SUBMIT_MAX_TRIES = 40;
 
 const EMPTY_TERMINAL_SESSIONS: readonly TerminalSession[] = [];
 
@@ -336,6 +343,27 @@ export function readInitialPromptFromLocationState(
   return parsed.success ? parsed.data : null;
 }
 
+export function shouldAutoSubmitFromLocationState(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "autoSubmit" in state &&
+    state.autoSubmit === true
+  );
+}
+
+export function withoutInitialPrompt(state: unknown): Record<string, unknown> {
+  if (typeof state !== "object" || state === null) return {};
+  return Object.fromEntries(
+    Object.entries(state).filter(
+      ([key]) =>
+        key !== "initialPrompt" &&
+        key !== "replaceInitialPrompt" &&
+        key !== "autoSubmit",
+    ),
+  );
+}
+
 export function shouldReplaceInitialPromptFromLocationState(
   state: unknown,
 ): boolean {
@@ -420,6 +448,11 @@ export function RootComposeView() {
     useRootComposeProjectId();
   const createThread = useCreateThread();
   const [placement, setPlacement] = useRootComposePlacement();
+  const { data: navigation } = useSidebarNavigation({ view: "full" });
+  const spaces = useMemo(() => bopModel(navigation).allSpaces, [navigation]);
+  const space = placement.sectionId
+    ? spaces.find((s) => s.id === placement.sectionId)
+    : undefined;
   const [lastCreatedThreadId, setLastCreatedThreadId] = useState<string | null>(
     null,
   );
@@ -432,6 +465,10 @@ export function RootComposeView() {
       const thread = await createThread.mutateAsync({
         ...requestFields,
         ...placement,
+        ...spaceRequest(
+          space,
+          request.input.find((item) => item.type === "text")?.text,
+        ),
         ...(sendAt === undefined ? {} : { sendAt }),
       });
       setLastCreatedThreadId(thread.id);
@@ -445,6 +482,7 @@ export function RootComposeView() {
       navigateInPane,
       navigateToThreadAfterCreate,
       placement,
+      space,
       setPlacement,
     ],
   );
@@ -460,6 +498,8 @@ export function RootComposeView() {
     >
       {(composer) => (
         <RootComposeSurface
+          space={space}
+          spaces={spaces}
           composer={composer}
           lastCreatedThreadId={lastCreatedThreadId}
           rootComposeProjectId={rootComposeProjectId}
@@ -471,6 +511,8 @@ export function RootComposeView() {
 }
 
 interface RootComposeSurfaceProps {
+  space?: BopSpace;
+  spaces: readonly BopSpace[];
   composer: NewThreadComposerState;
   lastCreatedThreadId: string | null;
   rootComposeProjectId: string;
@@ -478,6 +520,8 @@ interface RootComposeSurfaceProps {
 }
 
 function RootComposeSurface({
+  space,
+  spaces,
   composer,
   lastCreatedThreadId,
   rootComposeProjectId,
@@ -488,7 +532,8 @@ function RootComposeSurface({
   const location = useLocation();
   const navigate = useNavigate();
   const navigateRoute = useImmediateRouteNavigate();
-  const [, setPlacement] = useRootComposePlacement();
+  const [placement, setPlacement] = useRootComposePlacement();
+  const autoSubmitSectionId = useRef<string | null | undefined>(undefined);
   const isPointerCoarse = usePointerCoarse();
   const quickCreateProject = useQuickCreateProjectController();
   const {
@@ -554,6 +599,14 @@ function RootComposeSurface({
     [composerActions],
   );
 
+  const insertExamplePrompt = useCallback(
+    (text: string) => {
+      composerActions.replace({ text, mentions: [] });
+      composerActions.focus();
+    },
+    [composerActions],
+  );
+
   const searchInitialPrompt = readInitialPromptFromSearch(location.search);
   const stateInitialPrompt = useMemo(
     () => readInitialPromptFromLocationState(location.state),
@@ -583,7 +636,7 @@ function RootComposeSurface({
     searchInitialDraft,
   ]);
   useEffect(() => {
-    if (stateInitialPrompt !== null && stateInitialDraft === undefined) return;
+    if (stateInitialPrompt !== null) return;
     const sectionTarget = readRootComposeSectionTargetFromLocationState(
       location.state,
     );
@@ -638,9 +691,13 @@ function RootComposeSurface({
     } else {
       seedPromptDraftIfEmpty(nextDraft);
     }
+    if (shouldAutoSubmitFromLocationState(location.state)) {
+      autoSubmitSectionId.current =
+        readThreadCreationPlacement(location.state)?.sectionId ?? null;
+    }
     void navigate(getRootComposeRoutePath() + location.search, {
       replace: true,
-      state: { focusPrompt: true },
+      state: { ...withoutInitialPrompt(location.state), focusPrompt: true },
     });
   }, [
     location.search,
@@ -661,6 +718,30 @@ function RootComposeSurface({
     const handle = window.requestAnimationFrame(focusPromptBox);
     return () => window.cancelAnimationFrame(handle);
   }, [focusPromptBox, isPointerCoarse, location.key, shouldFocusPrompt]);
+  const spaceId = space?.id;
+  useEffect(() => {
+    const target = autoSubmitSectionId.current;
+    if (target === undefined || placement.sectionId !== target) return;
+    if (target !== null && spaceId !== target) return;
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      const bridge = getComposerEditorBridge(promptDraft.storageKey);
+      if (
+        bridge !== null &&
+        !bridge.state.isSubmitting &&
+        !bridge.state.isSubmittingBlocked
+      ) {
+        window.clearInterval(id);
+        autoSubmitSectionId.current = undefined;
+        void bridge.submit({ mode: "enter" });
+      } else if (tries >= AUTO_SUBMIT_MAX_TRIES) {
+        window.clearInterval(id);
+        autoSubmitSectionId.current = undefined;
+      }
+    }, AUTO_SUBMIT_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [location.key, placement.sectionId, promptDraft.storageKey, spaceId]);
 
   const { data: recentsNavigation, ...recentsPage } =
     useCompactSidebarPages(sidebarNavigation);
@@ -1527,7 +1608,34 @@ function RootComposeSurface({
                   onPanelFocus: touchFixedPanelTabsState,
                 }}
               >
-                {promptBox}
+                <BopComposerExtrasContext.Provider
+                  value={
+                    <SpaceChip
+                      spaces={spaces}
+                      value={space}
+                      onChange={(sectionId) =>
+                        setPlacement(
+                          sectionId === null
+                            ? DEFAULT_THREAD_CREATION_PLACEMENT
+                            : { sectionId, pinned: false },
+                        )
+                      }
+                    />
+                  }
+                >
+                  {isCompactViewport ? (
+                    promptBox
+                  ) : (
+                    <BopHome
+                      space={space}
+                      leave={() =>
+                        setPlacement(DEFAULT_THREAD_CREATION_PLACEMENT)
+                      }
+                      composer={promptBox}
+                      onInsertPrompt={insertExamplePrompt}
+                    />
+                  )}
+                </BopComposerExtrasContext.Provider>
               </RootComposeSecondaryContent>
             </AppNavigationSurfaceProvider>
           </UrlOpenRoutingProvider>

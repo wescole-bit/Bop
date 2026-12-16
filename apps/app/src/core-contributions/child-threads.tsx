@@ -61,6 +61,13 @@ function ChildThreadsSection({
   projectId,
   threadId,
 }: ExperimentalThreadContextCardProps) {
+  const isSpaceChat = useSidebarThreads({
+    experimental_projectFilter: { projectId },
+  }).threads.some(
+    (thread) =>
+      thread.id === threadId &&
+      (thread.title ?? "").startsWith("Space chat · "),
+  );
   const { threads } = useSidebarThreads({
     experimental_projectFilter: { projectId, parentThreadId: threadId },
   });
@@ -70,7 +77,7 @@ function ChildThreadsSection({
       !thread.isHidden &&
       thread.originKind === null,
   );
-  if (children.length === 0) return null;
+  if (children.length === 0 || isSpaceChat) return null;
   return (
     <InfoSection label="Child threads" count={children.length}>
       <InfoList

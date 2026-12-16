@@ -798,3 +798,41 @@
     transform: scaleX(1);
   }
 }
+
+/* Bop: the new-thread composer is one card, its controls a band of chips. */
+[data-bop-composer] .group\/promptbox {
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 12px 32px -16px rgb(0 0 0 / 0.18);
+}
+
+[data-bop-composer] [data-promptbox-action-row] {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in oklab, var(--color-muted) 65%, transparent);
+  padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+}
+
+[data-bop-chip] {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-background);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.03);
+}
+
+[data-bop-chip] button {
+  border-radius: 999px;
+}
+
+[data-bop-composer] [data-promptbox-submit-action] {
+  border-radius: 999px;
+}
+
+[data-bop-chip]:empty {
+  display: none;
+}

@@ -120,6 +120,13 @@ describe("writeThreadLifecycleStateInTransaction", () => {
       const cases = [
         { attention: true, parent: false, from: "active", to: "idle" },
         { attention: false, parent: true, from: "active", to: "idle" },
+        {
+          attention: true,
+          parent: true,
+          parentNotifications: "stuck",
+          from: "active",
+          to: "idle",
+        },
         { attention: false, parent: false, from: "starting", to: "active" },
         { attention: true, parent: false, from: "starting", to: "error" },
       ] as const;
@@ -135,6 +142,9 @@ describe("writeThreadLifecycleStateInTransaction", () => {
         const thread = createThread(db, noopNotifier, {
           createdByUserId: getOwnerUserId(db),
           parentThreadId,
+          ...("parentNotifications" in testCase
+            ? { parentNotifications: testCase.parentNotifications }
+            : {}),
           projectId: project.id,
           providerId: "codex",
           status: testCase.from,

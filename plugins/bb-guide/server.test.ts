@@ -87,3 +87,33 @@ describe("individual skill selection", () => {
     }
   });
 });
+
+it("tells only space chats to spawn and coordinate workers", async () => {
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "bb-guide",
+    agentSkillIds: bundledSkills,
+  });
+  try {
+    await plugin(bb);
+    const instructionsFor = async (title: string | null) =>
+      (
+        await harness.behavior.resolveAgentConfiguration(
+          makePluginAgentConfigurationContext({
+            thread: {
+              id: "thr_test",
+              title,
+              parentThreadId: null,
+              sourceThreadId: null,
+            },
+          }),
+        )
+      ).instructions;
+    expect(await instructionsFor("Space chat · Launch")).toContain(
+      "bb thread spawn --section",
+    );
+    expect(await instructionsFor("Fix the build")).toBeFalsy();
+    expect(await instructionsFor(null)).toBeFalsy();
+  } finally {
+    await harness.lifecycle.dispose();
+  }
+});

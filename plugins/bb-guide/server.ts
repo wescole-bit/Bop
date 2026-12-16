@@ -1,5 +1,6 @@
 import { definePlugin } from "@get-bb/plugin-sdk/next";
 import { introduction } from "./introduction.js";
+import { spaceAgentConfiguration } from "./space-agent.js";
 
 export default definePlugin({
   inject: ["agent/configure", "agent/instructions", "settings"],
@@ -50,7 +51,8 @@ export default definePlugin({
     ctx.on("agent/instructions", () =>
       current.introduction ? introduction : null,
     );
-    ctx.on("agent/configure", () => ({
+    ctx.on("agent/configure", (session) => ({
+      ...spaceAgentConfiguration(session.thread.title),
       skills: current.skills
         ? [
             ...(current.bbCli ? ["bb-cli"] : []),

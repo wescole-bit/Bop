@@ -45,8 +45,8 @@ vi.mock("@/components/commands/AppCommandProvider", () => ({
   useIsAppCommandModifierHeld: () => false,
 }));
 
-vi.mock("./PluginThreadList", () => ({
-  SidebarThreadListContent: () => (
+vi.mock("./BopSidebar", () => ({
+  BopSidebar: () => (
     <div data-testid="thread-list">
       {commands.rowIds.map((threadId) => (
         <a

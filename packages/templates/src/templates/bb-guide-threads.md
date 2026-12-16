@@ -230,3 +230,18 @@ Lifecycle ownership:
   dependents; deleting it deletes them. Unarchive the owner before explicitly
   restoring a dependent. Stop does not cascade. Sidebar parents and ordinary
   forks keep their own policies.
+
+Bop spaces and threads
+
+Create a space with `bb thread section create "✦ Launch"` or
+`sdk.threadSections.create({ name: "✦ Launch" })`. Start its planning chat
+with `bb thread spawn --section <id> --title "Space chat · Launch" --prompt "<goal>"`.
+Keep the ✦ and Space chat · prefixes when renaming. Start a worker with
+`--section <id> --parent-thread <chat-id> --parent-notifications stuck`.
+In sdk.threads.spawn these fields are sectionId, parentThreadId and parentNotifications.
+A child with --parent-notifications stuck or off counts as unread when it finishes,
+because its parent is not told; Bop's sidebar Views lists every thread that is done
+and unread, waiting on an answer or approval, or stopped with an error, then pinned threads.
+Each orb is a thread. Threads retain their own identity when they share a workspace.
+Use --new-environment worktree for a fresh Git worktree, --new-environment personal
+for a personal workspace, or --environment <id> to reuse an existing workspace.

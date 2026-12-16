@@ -347,7 +347,7 @@ function SidebarTriggerOverlay({
 }
 
 const routeTitles: Record<string, { title: string }> = {
-  "/": { title: "bb" },
+  "/": { title: "Bop" },
   "/settings": { title: "Settings" },
   "/automations": { title: "Automations" },
 };
@@ -707,7 +707,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       return projectLabel ?? projectId;
     }
     const routeTitle = resolveRouteTitle(location.pathname)?.title;
-    return routeTitle && routeTitle.length > 0 ? routeTitle : "BB";
+    return routeTitle && routeTitle.length > 0 ? routeTitle : "Bop";
   })();
   const currentThreadPendingInteractionsQuery = useThreadPendingInteractions(
     threadId ?? "",
@@ -825,7 +825,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.title = documentTitle;
+    document.title = documentTitle === "Bop" ? "Bop" : `${documentTitle} · Bop`;
   }, [documentTitle]);
 
   return (

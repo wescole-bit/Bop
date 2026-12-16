@@ -10,6 +10,7 @@ export interface NewThreadOptions {
   projectId?: string;
   initialPrompt?: InitialPromptSeed;
   replaceInitialPrompt?: boolean;
+  autoSubmit?: boolean;
   focusPrompt?: boolean;
   placement?: ThreadCreationPlacement;
   environmentId?: string;
@@ -41,6 +42,7 @@ function newThreadRouteState(
     ...(options.replaceInitialPrompt === true
       ? { replaceInitialPrompt: true }
       : {}),
+    ...(options.autoSubmit === true ? { autoSubmit: true } : {}),
     ...(options.placement !== undefined
       ? { placement: options.placement }
       : {}),

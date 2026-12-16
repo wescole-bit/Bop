@@ -1,3 +1,4 @@
+import { BopSidebar } from "./BopSidebar";
 import { BUG_REPORT_NEW_ISSUE_URL } from "@/lib/bug-report-url";
 import {
   useCallback,
@@ -22,8 +23,6 @@ import {
   useIsSidebarFramed,
 } from "@/components/ui/sidebar.js";
 import { ThreadActionSurfaceVisibility } from "@/lib/thread-actions/thread-action-registry";
-import { SidebarThreadListContent } from "./PluginThreadList";
-import { useThreadListReplacement } from "./threadListProvider";
 import {
   PluginSidebarFooterDisclosure,
   PluginSidebarFooterItems,
@@ -110,7 +109,6 @@ export function AppSidebar({
   const placement = sidebarNavigationPlacement(navigation);
   const [desktopInfo] = useState(getBbDesktopInfo);
   const isFramed = useIsSidebarFramed();
-  const threadListReplacement = useThreadListReplacement();
   const navigate = useNavigate();
   const navigateRoute = useRouteNavigate();
   const queryClient = useQueryClient();
@@ -357,10 +355,7 @@ export function AppSidebar({
       />
       {placement === "list" ? navigationRegion("shrink-0") : null}
       <ThreadActionSurfaceVisibility visible={isThreadListVisible}>
-        <SidebarThreadListContent
-          replacement={threadListReplacement}
-          onNavigate={closeOnMobile}
-        />
+        <BopSidebar close={closeOnMobile} />
       </ThreadActionSurfaceVisibility>
       <div
         className={cn(

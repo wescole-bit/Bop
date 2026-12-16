@@ -42,7 +42,7 @@ import {
   type AgentSignInView,
   type OnboardingStepId,
 } from "./onboarding-model";
-import bbLogoUrl from "../../../../../assets/bb-logo.svg";
+import bopLogoUrl from "../../../../../assets/bop-logo.svg";
 
 const ONBOARDING_LIST_CLASS =
   "divide-y divide-border-hairline rounded-lg border border-border";
@@ -104,8 +104,8 @@ export function OnboardingLayout({
         )}
       >
         <img
-          src={bbLogoUrl}
-          alt="bb"
+          src={bopLogoUrl}
+          alt="Bop"
           draggable={false}
           className="h-5 w-6 shrink-0 select-none object-contain dark:invert"
         />

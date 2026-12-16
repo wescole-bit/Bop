@@ -1,6 +1,7 @@
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -9,6 +10,9 @@ import {
   type RefObject,
 } from "react";
 import type { Host, ProjectSource } from "@bb/domain";
+import { Icon } from "@bb/shared-ui/icon";
+import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
+import { BopComposerExtrasContext } from "@/components/promptbox/bop-composer-extras";
 import type {
   SystemEnvironmentProvider,
   SystemMachineProvider,
@@ -287,11 +291,13 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
       ? "Loading models..."
       : "Submit (Enter)";
 
+  const bopExtras = useContext(BopComposerExtrasContext);
   return (
     <div
       data-app-composer=""
       data-app-composer-role="primary"
       data-promptbox-shell=""
+      data-bop-composer=""
       className="w-full"
     >
       <div
@@ -325,53 +331,76 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
         surface="new-thread"
         minHeight={NEW_THREAD_PROMPT_BOX_MIN_HEIGHT}
         placeholder={placeholder}
-        executionControls={<ExecutionControls {...execution} />}
+        executionControls={
+          <div
+            data-bop-chips=""
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          >
+            {modeConfig.environment.hidden === true ? null : (
+              <span data-bop-chip="" title="Where this thread runs">
+                <EnvironmentSlot
+                  projectless={project?.value === null}
+                  environment={modeConfig.environment}
+                  worktree={modeConfig.worktree}
+                  environmentProviderInputsSlot={
+                    modeConfig.environmentProviderInputsSlot
+                  }
+                  machineProviderInputsSlot={
+                    modeConfig.machineProviderInputsSlot
+                  }
+                />
+              </span>
+            )}
+            {project ? (
+              <span data-bop-chip="">
+                <ProjectSelector
+                  projects={project.projects}
+                  value={project.value}
+                  onChange={project.onChange}
+                  allowNoProject={project.allowNoProject ?? false}
+                  noProjectLabel={project.noProjectLabel}
+                  noProjectIcon={project.noProjectIcon}
+                  createProject={project.createProject}
+                  disabled={project.disabled}
+                  isLoading={project.isLoading}
+                  showChevronWhenDisabled={project.showChevronWhenDisabled}
+                  className="shrink-0"
+                />
+              </span>
+            ) : null}
+            <span data-bop-chip="">
+              <ExecutionControls {...execution} />
+            </span>
+            {bopExtras}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="More options"
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                >
+                  <Icon name="MoreHorizontal" className="size-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="grid w-auto gap-2 p-2">
+                <span className="px-1 text-xs text-muted-foreground">
+                  Permissions
+                </span>
+                <PermissionModePicker
+                  value={modeConfig.permission.value}
+                  options={modeConfig.permission.options}
+                  onChange={modeConfig.permission.onChange}
+                  supported={modeConfig.permission.supported}
+                  disabled={permissionPickerDisabledByPlanMode}
+                  showChevronWhenDisabled={permissionPickerDisabledByPlanMode}
+                  displayOverride={permissionDisplayOverride}
+                />
+                {modeConfig.sessionOptionsControl}
+              </PopoverContent>
+            </Popover>
+          </div>
+        }
       />
-      <div
-        data-new-thread-footer=""
-        className="mt-1 flex select-none items-center justify-between gap-2 px-3.5 max-md:mt-0 max-md:flex-wrap max-md:gap-1 max-md:px-1"
-      >
-        <div className="flex min-w-0 flex-1 items-center gap-1 max-md:min-w-[min(100%,11.5rem)]">
-          {project ? (
-            <ProjectSelector
-              projects={project.projects}
-              value={project.value}
-              onChange={project.onChange}
-              allowNoProject={project.allowNoProject ?? false}
-              noProjectLabel={project.noProjectLabel}
-              noProjectIcon={project.noProjectIcon}
-              createProject={project.createProject}
-              disabled={project.disabled}
-              isLoading={project.isLoading}
-              showChevronWhenDisabled={project.showChevronWhenDisabled}
-              className="shrink-0"
-            />
-          ) : null}
-          {modeConfig.environment.hidden === true ? null : (
-            <EnvironmentSlot
-              projectless={project?.value === null}
-              environment={modeConfig.environment}
-              worktree={modeConfig.worktree}
-              environmentProviderInputsSlot={
-                modeConfig.environmentProviderInputsSlot
-              }
-              machineProviderInputsSlot={modeConfig.machineProviderInputsSlot}
-            />
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2 max-md:ml-auto">
-          {modeConfig.sessionOptionsControl}
-          <PermissionModePicker
-            value={modeConfig.permission.value}
-            options={modeConfig.permission.options}
-            onChange={modeConfig.permission.onChange}
-            supported={modeConfig.permission.supported}
-            disabled={permissionPickerDisabledByPlanMode}
-            showChevronWhenDisabled={permissionPickerDisabledByPlanMode}
-            displayOverride={permissionDisplayOverride}
-          />
-        </div>
-      </div>
     </div>
   );
 });

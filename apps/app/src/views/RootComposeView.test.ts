@@ -26,6 +26,7 @@ import {
   canCreateRootComposeTerminal,
   readRootComposeEnvironmentTargetFromLocationState,
   readInitialPromptFromLocationState,
+  withoutInitialPrompt,
 } from "./RootComposeView";
 import { resolveRootComposeProjectFileRouting } from "./RootComposePanelTabContent";
 import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
@@ -1182,4 +1183,21 @@ it("offers a core-owned directory attachment for reuse", () => {
       path: "/tmp/attached",
     }),
   ]);
+});
+
+describe("withoutInitialPrompt", () => {
+  it("keeps the placement while dropping the consumed prompt", () => {
+    expect(
+      withoutInitialPrompt({
+        initialPrompt: "Plan the launch",
+        replaceInitialPrompt: true,
+        placement: { sectionId: "sec_1", pinned: false },
+        focusPrompt: true,
+      }),
+    ).toEqual({
+      placement: { sectionId: "sec_1", pinned: false },
+      focusPrompt: true,
+    });
+    expect(withoutInitialPrompt(null)).toEqual({});
+  });
 });

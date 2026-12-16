@@ -117,10 +117,11 @@ export type WriteThreadLifecycleStateResult =
 function statusChangeNeedsAttention(args: {
   from: ThreadStatus;
   parentThreadId: string | null;
+  parentNotifications: ThreadRow["parentNotifications"];
   to: ThreadStatus;
 }): boolean {
   if (args.from === "active" && args.to === "idle") {
-    return args.parentThreadId === null;
+    return args.parentThreadId === null || args.parentNotifications !== "auto";
   }
   if (args.to !== "error") {
     return false;
@@ -192,6 +193,7 @@ export function writeThreadLifecycleStateInTransaction(
       statusChangeNeedsAttention({
         from: current.status,
         parentThreadId: current.parentThreadId,
+        parentNotifications: current.parentNotifications,
         to: args.next.status,
       })
     ) {
